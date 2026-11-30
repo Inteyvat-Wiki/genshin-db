@@ -102,7 +102,6 @@ function mapcharacters(v5data) {
 		},
 		url: v5data.url,
 		stats: v5data.stats,
-		version: v5data.version
 	};
 }
 
@@ -145,7 +144,6 @@ function mapconstellations(v5data) {
 			c5: v5data.images.filename_c5,
 			c6: v5data.images.filename_c6,
 		},
-		version: v5data.version
 	};
 }
 
@@ -185,7 +183,6 @@ function maptalents(v5data) {
 			passive2: v5data.images.filename_passive2,
 			passive3: v5data.images.filename_passive3,
 		},
-		version: v5data.version
 	};
 }
 
@@ -218,7 +215,6 @@ function mapweapons(v5data) {
 		},
 		// url: v5data.url, // deprecated
 		stats: v5data.stats,
-		version: v5data.version
 	};
 }
 
@@ -249,7 +245,6 @@ function mapartifacts(v5data) {
 			namegoblet: v5data.images.filename_goblet,
 			namecirclet: v5data.images.filename_circlet
 		},
-		version: v5data.version
 	};
 }
 
@@ -273,7 +268,6 @@ function mapfoods(v5data) {
 		images: {
 			nameicon: v5data.images.filename_icon
 		},
-		version: v5data.version
 	};
 }
 
@@ -294,7 +288,6 @@ function mapmaterials(v5data) {
 		images: {
 			nameicon: v5data.images.filename_icon
 		},
-		version: v5data.version
 	};
 }
 
@@ -316,7 +309,6 @@ function mapdomains(v5data) {
 		images: {
 			namepic: v5data.images.filename_image
 		},
-		version: v5data.version
 	};
 }
 
@@ -340,7 +332,6 @@ function mapenemies(v5data) {
 			nameicon: v5data.images.filename_icon
 		},
 		stats: v5data.stats,
-		version: v5data.version
 	};
 }
 
@@ -360,7 +351,6 @@ function mapoutfits(v5data) {
 			namesplash: v5data.images.filename_splash
 		},
 		url: v5data.url,
-		version: v5data.version
 	};
 }
 
@@ -379,7 +369,6 @@ function mapwindgliders(v5data) {
 			nameicon: v5data.images.filename_icon,
 			namegacha: v5data.images.filename_gacha
 		},
-		version: v5data.version
 	};
 }
 
@@ -396,7 +385,6 @@ function mapanimals(v5data) {
 		images: {
 			nameicon: v5data.images.filename_icon
 		},
-		version: v5data.version
 	};
 }
 
@@ -413,7 +401,6 @@ function mapnamecards(v5data) {
 			namebanner: v5data.images.filename_banner,
 			namebackground: v5data.images.filename_background
 		},
-		version: v5data.version
 	};
 }
 
@@ -430,7 +417,6 @@ function mapgeographies(v5data) {
 		images: {
 			nameimage: v5data.images.filename_image
 		},
-		version: v5data.version
 	};
 }
 
@@ -446,7 +432,6 @@ function mapcrafts(v5data) {
 		recipe: v5data.recipe,
 		altrecipes: v5data.altrecipes,
 
-		version: v5data.version
 	};
 }
 
@@ -466,7 +451,6 @@ function mapachievements(v5data) {
 			return accum;
 		}, {}),
 
-		version: v5data.version
 	};
 }
 
@@ -480,7 +464,6 @@ function mapachievementgroups(v5data) {
 		images: {
 			nameicon: v5data.images.filename_icon
 		},
-		version: v5data.version
 	};
 }
 
@@ -492,6 +475,5 @@ function mapadventureranks(v5data) {
 		unlockdescription: v5data.unlockDescription,
 		reward: v5data.reward,
 
-		version: v5data.version
 	};
 }

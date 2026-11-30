@@ -123,42 +123,6 @@ async function checkMihoyoImages(saveimageblacklist) {
 	}
 }
 
-async function stealWikiaVersion(folder) {
-	const fs = require('fs');
-	async function getWikiaVersion(name) {
-		const https = require('https');
-		return new Promise(resolve => {
-			https.get(`https://genshin-impact.fandom.com/wiki/${name}`, function(res) {
-				let data = '';
-				res.on('data', function(chunk) { data += chunk; });
-				res.on('end', function() {
-					const regex = /<a href="\/wiki\/Version\/(.*?)"/gm;
-					const found = regex.exec(data)
-					if(found) resolve(found[1]);
-					else resolve("");
-				});
-			}).on('error', function() {
-				console.log('error');
-			});
-		});
-	}
-
-	function encodeHTML(str) { return str.replaceAll(' ', '_').replaceAll('&', '%26'); }
-
-	const myversion = require(`../../src/data/version/${folder}`);
-	const filenamelist = fs.readdirSync(`../../src/data/English/${folder}`);
-	for(let filename of filenamelist) {
-		const mydata = require(`../../src/data/English/${folder}/${filename}`);
-		const tmp = await getWikiaVersion(encodeHTML(mydata.name));
-		if(tmp) {
-			myversion[filename.substring(0, filename.indexOf('.'))] = tmp;
-		}
-		console.log(mydata.name + ', ' + tmp);
-	}
-
-	fs.writeFileSync(`../../src/data/version/${folder}.json`, JSON.stringify(myversion, null, '\t'));
-}
-
 async function getCharList(region) {
 	const https = require('https');
 	return new Promise(resolve => {
@@ -401,41 +365,6 @@ function patchData(folder, data, langC, filename) {
 }
 
 let gameVersion = "";
-function updateVersions(filenames, folder) {
-	let existing = {};
-	let myversions = {};
-	try { existing = require(`../../src/data/version/${folder}.json`); } catch(e) {}
-
-	for(const filename of filenames) {
-		myversions[filename] = existing[filename] || existing[filename] === "" ? JSON.parse(JSON.stringify(existing[filename])) : gameVersion;
-	}
-	writeFileIfDifferent(`../../src/data/version/${folder}.json`, myversions);
-}
-
-function updateVoiceoverVersions(importdata, folder) {
-	let existing = {};
-	let myversions = {};
-	try { existing = require(`../../src/data/version/${folder}.json`); } catch(e) {}
-
-	for(const [filename, data] of Object.entries(importdata)) {
-		myversions[filename] = {};
-
-		data.friendLines.forEach(voiceline => {
-			if (existing[filename] && (existing[filename][voiceline.voicelineId] || existing[filename][voiceline.voicelineId] === ""))
-				 myversions[filename][voiceline.voicelineId] = existing[filename][voiceline.voicelineId];
-			else
-				myversions[filename][voiceline.voicelineId] = gameVersion;
-		});
-		data.actionLines.forEach(voiceline => {
-			if (existing[filename] && (existing[filename][voiceline.voicelineId] || existing[filename][voiceline.voicelineId] === ""))
-				 myversions[filename][voiceline.voicelineId] = existing[filename][voiceline.voicelineId];
-			else
-				myversions[filename][voiceline.voicelineId] = gameVersion;
-		});
-	}
-	writeFileIfDifferent(`../../src/data/version/${folder}.json`, myversions);
-}
-
 function addURLsEmpty(filenames, folder, props) {
 	if(fs.existsSync(`../../src/data/English/${folder}`)) {
 		let existing = {}
@@ -521,9 +450,6 @@ function importData(folder, collateFunc, dontwrite=false, deleteexisting, skipim
 		if(dbimages)
 			writeFileIfDifferent(`../../src/data/image/${folder}.json`, dbimages);
 		if(langC === 'EN') {
-			if (!importconfig[folder].specialversion) updateVersions(filenamelist, folder);
-			else if (folder === 'voiceovers') updateVoiceoverVersions(importdatafolder, folder);
-
 			if(folder === 'outfits')
 				addURLsEmpty(filenamelist, folder, ['modelviewer']);
 			if(['characters', 'weapons', 'talents', 'enemies'].includes(folder))
@@ -581,5 +507,3 @@ console.log(gameVersion);
 // i dont actually do these below
 
 // updateURLs(); // must be separate
-
-// stealWikiaVersion('animals');

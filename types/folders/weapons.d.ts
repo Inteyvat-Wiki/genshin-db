@@ -20,6 +20,7 @@ declare module "@inteyvat-wiki/genshin-db" {
 
 		effectName?: string; // low rarity weapons dont have this
 		effectTemplateRaw?: string; // low rarity weapons dont have this
+		refinementMaterialId?: number; // ID of the dedicated refinement material, if any
 		r1?: WeaponRefine; // for example dull blade doesn't have any refinement
 		r2?: WeaponRefine;
 		r3?: WeaponRefine;
@@ -45,7 +46,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 		// 	fandom: string;
 		// };
 		stats: StatFunction;
-		version: string;
 	}
 
 	export interface WeaponRefine {

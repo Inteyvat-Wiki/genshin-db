@@ -62,6 +62,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 			fandom: string;
 		};
 		stats: StatFunction;
-		version: string;
 	}
 }

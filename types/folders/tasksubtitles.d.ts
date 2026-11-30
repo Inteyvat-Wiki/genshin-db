@@ -47,6 +47,5 @@ declare module "@inteyvat-wiki/genshin-db" {
         name: string;
         narrations: Record<string, TaskSubtitleNarration>;
         bubbles: Record<string, TaskSubtitleBubble>;
-        version?: string;
     }
 }

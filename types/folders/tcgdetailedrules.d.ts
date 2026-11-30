@@ -5,7 +5,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 
 		rules: TcgRule[];
 
-		version: string;
 	}
 
 	export interface TcgRule {

@@ -11,7 +11,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 
 		altrecipes?: CraftIngredient[][]; // for blue/red/yellow dye that have multiple recipes to create it
 
-		version: string; // can be empty string
 	}
 
 	export interface CraftIngredient {

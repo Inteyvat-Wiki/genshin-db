@@ -33,7 +33,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 		images: {
 			filename_icon: string;
 		};
-		version: string;
 	}
 
 	export interface QuestItemUse {

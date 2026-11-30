@@ -10,6 +10,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 			filename_banner?: string; // the first namecard doesn't have this
 			filename_background: string;
 		};
-		version: string;
 	}
 }

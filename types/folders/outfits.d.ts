@@ -22,6 +22,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 		url: {
 			modelviewer?: string;
 		};
-		version: string;
 	}
 }

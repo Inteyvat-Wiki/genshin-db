@@ -7,6 +7,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 		description: string; // translated
 		descriptionraw: string; // translated
 
-		version: string;
 	}
 }

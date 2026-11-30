@@ -3,6 +3,7 @@ declare module "@inteyvat-wiki/genshin-db" {
 		id: number;
 		alias: string;
 		name: string;
+		documentKind: 'standalone' | 'weapon' | 'artifact' | 'book';
 		dupealias?: string;
 		content: string[];
 	}

@@ -23,7 +23,8 @@ declare module "@inteyvat-wiki/genshin-db" {
 
 		hasUnlockConditions?: boolean;
 		unlockConditions: {
-			unlockText: string;
+			/** Some source conditions (for example birthday) have no display text. */
+			unlockText?: string;
 			conditionType: string; // enum
 			paramList: number[];
 		}[];

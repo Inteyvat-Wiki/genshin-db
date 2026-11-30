@@ -17,6 +17,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 			filename_gacha: string;
 			filename_card?: string;
 		};
-		version?: string;
 	}
 }

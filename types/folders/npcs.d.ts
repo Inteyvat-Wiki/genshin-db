@@ -41,7 +41,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 	export interface Npc {
 		id: number;
 		name: string;
-		version: string;
 		title?: string;
 		alias: string;
 		source: { group: string; resource?: string | number };

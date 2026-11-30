@@ -15,6 +15,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 			filename_icon_HD: string;
 		};
 
-		version: string;
 	}
 }

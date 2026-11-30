@@ -12,7 +12,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 
 		rewards: TcgReward[];
 
-		version: string;
 	}
 
 	export interface TcgReward {

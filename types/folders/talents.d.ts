@@ -33,7 +33,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 			filename_passive3?: string; // player character doesn't have a third talent
 			filename_passive4?: string; // for kokomi's negative crit passive
 		};
-		version: string;
 	}
 
 	export interface CombatTalentDetail {
@@ -57,7 +56,7 @@ declare module "@inteyvat-wiki/genshin-db" {
 		description: string; // sanitized with removeColorHTML, removeHashtag, replaceGenderM, replaceLayoutPC, replaceNonBreakSpace
 		unlock_ascension: number;
 		parameters: {
-			[key: string]: number[];
+			[key: string]: number;
 		};
 	}
 }

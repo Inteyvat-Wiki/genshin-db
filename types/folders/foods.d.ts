@@ -4,6 +4,8 @@ declare module "@inteyvat-wiki/genshin-db" {
 		name: string;
 		rarity: 1 | 2 | 3 | 4 | 5;
 		foodtype: 'NORMAL' | 'SPECIALTY';
+		/** Inventory rank of the ordinary dish output or the specialty material. */
+		sortRank?: number;
 		filterType: 'COOK_FOOD_ATTACK' | 'COOK_FOOD_DEFENSE' | 'COOK_FOOD_FUNCTION' | 'COOK_FOOD_HEAL'; // enum
 		filterText: string; // translated
 		effect: string;
@@ -32,7 +34,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 			filename_buff: string;
 			filename_icon: string;
 		};
-		version: string;
 	}
 
 	export interface FoodIngredient {

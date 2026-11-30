@@ -17,6 +17,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 		countingtype?: string; // enum
 		bufftype?: string; // enum. determines visual fx?
 
-		version: string;
 	}
 }

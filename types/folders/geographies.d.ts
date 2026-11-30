@@ -12,6 +12,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 		images: {
 			filename_image: string;
 		};
-		version: string;
 	}
 }

@@ -18,7 +18,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 			filename_c5: string;
 			filename_c6: string;
 		};
-		version: string;
 	}
 
 	export interface ConstellationDetail {

@@ -2,6 +2,7 @@ declare module "@inteyvat-wiki/genshin-db" {
 	export interface Enemy {
 		id: number; // archive id
 		monsterId: number; // might be different from id
+		sortOrder: number; // living beings archive order
 
 		name: string;
 		specialNames: string[]; // list of possible special names

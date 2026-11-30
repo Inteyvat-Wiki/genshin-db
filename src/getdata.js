@@ -28,7 +28,6 @@ function loadBundledData() {
     if(!all.url) all.url = {};
     if(!all.stats) all.stats = {};
     if(!all.curve) all.curve = {};
-    if(!all.version) all.version = {};
     bundledAll = all;
     return bundledAll;
 }
@@ -40,7 +39,6 @@ const fileCache = {
     stats: {},
     curve: {},
     url: {},
-    version: {},
 };
 
 function readJsonFile(filepath) {
@@ -61,7 +59,7 @@ function readCachedJson(cache, filepath) {
 }
 
 // These maps hold only explicit addData overrides. Bundles are opened lazily in legacy mode.
-const alldata = {}, allindex = {}, allimage = {}, allurl = {}, allstats = {}, allcurve = {}, allversion = {};
+const alldata = {}, allindex = {}, allimage = {}, allurl = {}, allstats = {}, allcurve = {};
 
 function getDataPath(lang, folder, filename) {
     return path.join(__dirname, 'data', lang, folder, `${filename}.json`);
@@ -99,10 +97,6 @@ function getCurvePath(folder) {
 
 function getUrlPath(folder) {
     return path.join(__dirname, 'data', 'url', `${folder}.json`);
-}
-
-function getVersionPath(folder) {
-    return path.join(__dirname, 'data', 'version', `${folder}.json`);
 }
 
 const design = require('./design.json');
@@ -143,12 +137,16 @@ function getData(lang, folder, filename, v4Prop, v4PropOnly) {
         if(folder === 'talents' && tmp.combat1.parameters === undefined) {
             setAttributesTalent(tmp, filename);
         }
-        if(tmp.version === undefined) {
-            tmp.version = getVersion(folder, filename);
-        }
+        const dates = provider.getSnapshot()?.getRecordVersions?.(folder, filename);
+        delete tmp.version;
+        tmp.introducedVersion = dates?.introducedVersion ?? null;
+        tmp.updatedVersion = dates?.updatedVersion ?? null;
     } catch(e) { if (provider.getSnapshot()) throw e; return undefined; }
 
-    if (v4PropOnly) return v4prop.getv4(tmp, folder);
+    if (v4PropOnly) {
+        const { introducedVersion, updatedVersion } = tmp;
+        return { ...v4prop.getv4(tmp, folder), introducedVersion, updatedVersion };
+    }
     if (v4Prop) return v4prop.addv4(tmp, folder);
 
     return tmp;
@@ -192,19 +190,6 @@ function getURL(folder, filename) {
         }
         return allurl[folder]?.[filename] || loadBundledData().url?.[folder]?.[filename];
     } catch(e) { return undefined; }
-}
-
-function getVersion(folder,  filename) {
-    if (provider.getSnapshot()) return provider.getSnapshot().getAuxiliary('version', folder, filename) || '';
-    try {
-        if (useFileData) {
-            const cached = dataExists(allversion, undefined, folder, filename);
-            if (cached !== undefined) return cached;
-            const version = readCachedJson(fileCache.version, getVersionPath(folder));
-            return version ? version[filename] : '';
-        }
-        return allversion[folder]?.[filename] ?? loadBundledData().version?.[folder]?.[filename];
-    } catch(e) { return ''; }
 }
 
 function getStats(folder, filename) {

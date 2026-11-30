@@ -24,7 +24,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 			mihoyo_circlet?: string;
 		};
 
-		version: string;
 	}
 
 	export interface ArtifactDetail {

@@ -20,8 +20,8 @@ const outdir = argv.outdir ; // The directory where data.min.json and data.min.j
 const maxRequireableJsonLength = 0x1fffffe8;
 
 async function combineData() {
-	console.log("Combining and minifying data, index, image, stats, curve, url, version");
-	let mydata = {}, myindex = {}, myimage = {}, mystats = {}, mycurve = {}, myurl = {}, myversion = {};
+	console.log("Combining and minifying data, index, image, stats, curve, url");
+	let mydata = {}, myindex = {}, myimage = {}, mystats = {}, mycurve = {}, myurl = {};
 
 	for(const lang of specificlanguages) {
 		mydata[lang] = {};
@@ -49,8 +49,6 @@ async function combineData() {
 			mycurve[folder] = require(`../../src/data/curve/${folder}.json`);
 		if(fs.existsSync(`../../src/data/url/${folder}.json`))
 			myurl[folder] = require(`../../src/data/url/${folder}.json`);
-		if(fs.existsSync(`../../src/data/version/${folder}.json`))
-			myversion[folder] = require(`../../src/data/version/${folder}.json`);
 	}
 
 	const all = {
@@ -59,8 +57,7 @@ async function combineData() {
 		image: myimage,
 		stats: mystats,
 		curve: mycurve,
-		url: myurl,
-		version: myversion
+		url: myurl
 	};
 
 	const genshindbroot = path.resolve(__dirname, '../../');

@@ -28,7 +28,6 @@ declare module "@inteyvat-wiki/genshin-db" {
 			filename_cardface_HD: string;
 		};
 
-		version: string;
 	}
 
 	export interface TcgCardPlayCost {

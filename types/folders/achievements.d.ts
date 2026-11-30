@@ -32,6 +32,5 @@ declare module "@inteyvat-wiki/genshin-db" {
 			reward: Rewards;
 		};
 
-		version: string;
 	}
 }

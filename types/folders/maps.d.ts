@@ -18,6 +18,5 @@ declare module "@inteyvat-wiki/genshin-db" {
         data: Record<string, unknown>;
         source: { file: string; id: string; hashes: string[]; fields: string[] };
         diagnostics: string[];
-        version?: string;
     }
 }

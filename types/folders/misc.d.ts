@@ -7,6 +7,8 @@ declare module "@inteyvat-wiki/genshin-db" {
         /** type + '-' + the real source ID; independent of translated names. */
         id: string;
         order: number;
+        /** Display rank from the source table, distinct from extraction order. */
+        sortOrder?: number;
         show: boolean;
         type: MiscType;
         name: string;
@@ -23,6 +25,7 @@ declare module "@inteyvat-wiki/genshin-db" {
         relations: { category: string; id: string; name: string; role: string; source_id?: number }[];
         source: { table: string; id: string; hashes: string[]; references?: string[] };
         diagnostics?: string[];
-        version?: string;
+        introducedVersion?: string | null;
+        updatedVersion?: string | null;
     }
 }

@@ -62,14 +62,20 @@ declare module "@inteyvat-wiki/genshin-db" {
 	export function getRecord<T = unknown>(folder: string, key: string, options?: { language?: string }): T | undefined;
 	export function interactionGiving(id: number): { items: Array<{ id: number; count: number }>; choices?: Array<{ id: number }>; count?: number; remove: boolean } | undefined;
 	export function buildIndexes(snapshot: import('@inteyvat-wiki/genshin-data-scripts').Snapshot, options?: { cacheRoot?: string; folders?: string[]; languages?: string[] }): { snapshotId: string; indexes: Array<{ language: string; folder: string; count: number }> };
+	export interface RecordVersions {
+		/** Earliest observed after excluding verified placeholders; not necessarily the game's release date. */
+		introducedVersion: string | null;
+		/** Latest confirmed change in comparable source text, or null if no change was verified. */
+		updatedVersion: string | null;
+	}
 	export interface QueryFunction<R> {
 		<Q extends string, O extends QueryOptions>(query: Q, opts?: O):
 			(O extends { dumpResult: true }
 			?
-				DumpResult<R, O, Q>
+				DumpResult<R & RecordVersions, O, Q>
 			:
-				(O extends { matchCategories: true } ? (O extends { verboseCategories: true } ? R[] : string[]) : never) | 
-				(Q extends "names" ? (O extends { matchCategories: true } ? never : R | undefined) : R | undefined)
+				(O extends { matchCategories: true } ? (O extends { verboseCategories: true } ? (R & RecordVersions)[] : string[]) : never) |
+				(Q extends "names" ? (O extends { matchCategories: true } ? never : (R & RecordVersions) | undefined) : (R & RecordVersions) | undefined)
 			)
 	}
 

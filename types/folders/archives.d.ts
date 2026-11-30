@@ -6,6 +6,8 @@ declare module "@inteyvat-wiki/genshin-db" {
         group_id: string;
         group_name: string;
         name: string;
+        /** Source position within the classification menu. */
+        order?: number;
     }
     export interface ArchiveSourceCondition { type: string; params: (string | number)[]; }
     export interface ArchiveSourceTalk {
@@ -35,6 +37,8 @@ declare module "@inteyvat-wiki/genshin-db" {
         /** Stable source-qualified ID; does not depend on the translated name. */
         id: string;
         order: number;
+        /** Display rank from the source table, distinct from extraction order. */
+        sortOrder?: number;
         show: boolean;
         name: string;
         type: string;
@@ -52,6 +56,7 @@ declare module "@inteyvat-wiki/genshin-db" {
         layout?: { item: string; position: [number, number, number]; rotation?: [number, number, number] }[];
         source: { table: string; id: string; hashes: string[]; references?: string[] };
         diagnostics?: string[];
-        version?: string;
+        introducedVersion?: string | null;
+        updatedVersion?: string | null;
     }
 }
