@@ -15,16 +15,44 @@ function make(root, suffix = '') {
     const files = {};
     const add = (key, value) => { files[key] = { hash: putJSON(root, value) }; if (value.id !== undefined) files[key].id = value.id; };
     for (const language of ['English', 'ChineseSimplified']) for (const id of ['one', 'two'])
-        add(`${language}/misc/${id}.json`, { id, name: language === 'English' ? 'Same title' + suffix : '相同标题' + suffix, type: 'tutorial', description: 'body must stay upstream' });
-    add('version/misc.json', { one: '3.0', two: '3.1' });
+        add(`${language}/misc/${id}.json`, { id, name: language === 'English' ? 'Same title' + suffix : '相同标题' + suffix, type: 'tutorial', description: 'body must stay upstream', version: '1.x' });
+    add('recordVersions/misc.json', { one: { introducedVersion: '3.0', updatedVersion: null }, two: { introducedVersion: '3.1', updatedVersion: '4.0' } });
     return publish(root, files, { key: digest('plan' + suffix), folders: ['misc'] });
 }
+
+test('cost categories index material names for characters, weapons and talents in both languages', t => {
+    const root = fixture(t), upstream = path.join(root, 'upstream'), files = {};
+    for (const language of ['English', 'ChineseSimplified']) {
+        const material = language === 'English' ? 'Mora' : '摩拉';
+        for (const folder of ['characters', 'weapons', 'talents']) {
+            const data = {id: 1, name: 'Fixture', costs: {
+                first: [{id: 202, name: material, count: 10}],
+                second: [{id: 202, name: material, count: 20}],
+                empty: [],
+            }};
+            files[`${language}/${folder}/fixture.json`] = {hash: putJSON(upstream, data), id: 1};
+        }
+    }
+    const snapshot = publish(upstream, files, {key: digest('named-costs')});
+    const client = db.createClient(snapshot, {cacheRoot: path.join(root, 'indexes')});
+    for (const language of ['English', 'ChineseSimplified']) for (const folder of ['characters', 'weapons', 'talents']) {
+        const material = language === 'English' ? 'Mora' : '摩拉';
+        const index = require('../src/provider').buildIndex(snapshot, language, folder);
+        assert.deepEqual(index.properties.costs, [material], 'Repeated upgrade levels do not duplicate a category');
+        assert.equal(Object.hasOwn(index.categories, '[object Object]'), false);
+        assert.deepEqual(client[folder](material, {queryLanguages: [language], resultLanguage: language,
+            matchCategories: true, verboseCategories: false}), ['Fixture']);
+    }
+});
 test('existing queries read provider records, retain duplicate-name matches and store indexes only', t => {
     const root = fixture(t), upstream = path.join(root, 'upstream'), indexes = path.join(root, 'indexes');
     const snapshot = make(upstream);
     db.useProvider(snapshot, { cacheRoot: indexes });
     assert.equal(db.misc('two', { matchIds: true }).id, 'two');
-    assert.equal(db.misc('two', { matchIds: true }).version, '3.1');
+    const versions = db.misc('two', { matchIds: true });
+    assert.equal(versions.introducedVersion, '3.1');
+    assert.equal(versions.updatedVersion, '4.0');
+    assert.equal(versions.version, undefined);
     assert.equal(db.misc('one', { matchIds: true, resultLanguage: 'ChineseSimplified' }).name, '相同标题');
     assert.equal(db.misc('Same title').id, 'one');
     assert.deepEqual(db.misc('tutorial', { matchCategories: true, verboseCategories: true }).map(value => value.id), ['one', 'two']);
@@ -32,6 +60,43 @@ test('existing queries read provider records, retain duplicate-name matches and 
     const saved = fs.readdirSync(indexes, { recursive: true }).filter(file => file.endsWith('.json'));
     assert(saved.length > 0);
     for (const file of saved) assert(!fs.readFileSync(path.join(indexes, file), 'utf8').includes('body must stay upstream'));
+});
+
+test('material queries retain optional upstream archive order independently of inventory rank', t => {
+    const root = fixture(t), upstream = path.join(root, 'upstream'), files = {};
+    for (const language of ['English', 'ChineseSimplified']) for (const [id, sortOrder] of [[1, 50], [2, 0], [3, undefined]]) {
+        const data = {id, name: `Material ${id}`, category: 'EXCHANGE', sortRank: 300,
+            ...(sortOrder === undefined ? {} : {sortOrder})};
+        files[`${language}/materials/material_${id}.json`] = {hash: putJSON(upstream, data), id};
+    }
+    const client = db.createClient(publish(upstream, files, {key: digest('material-archive-order')}),
+        {cacheRoot: path.join(root, 'indexes')});
+    for (const resultLanguage of ['English', 'ChineseSimplified']) {
+        assert.equal(client.materials(1, {matchIds: true, resultLanguage}).sortOrder, 50);
+        assert.equal(client.materials(2, {matchIds: true, resultLanguage}).sortOrder, 0);
+        const missing = client.materials(3, {matchIds: true, resultLanguage});
+        assert.equal(missing.sortRank, 300);
+        assert(!Object.hasOwn(missing, 'sortOrder'));
+    }
+});
+
+test('food queries retain optional inventory rank and the explicit ordinary/specialty relationship', t => {
+    const root = fixture(t), upstream = path.join(root, 'upstream'), files = {};
+    for (const language of ['English', 'ChineseSimplified']) for (const [key, data] of Object.entries({
+        normal: {id: 1004, name: 'Normal Dish', foodtype: 'NORMAL', sortRank: 0},
+        special: {id: 10000021, name: 'Special Dish', foodtype: 'SPECIALTY', baseDishId: 1004, sortRank: 0},
+        legacy: {id: 9999, name: 'Legacy Dish', foodtype: 'NORMAL'},
+    })) files[`${language}/foods/${key}.json`] = {hash: putJSON(upstream, data), id: data.id};
+    const client = db.createClient(publish(upstream, files, {key: digest('food-inventory-order')}),
+        {cacheRoot: path.join(root, 'indexes')});
+    for (const resultLanguage of ['English', 'ChineseSimplified']) {
+        assert.equal(client.foods('Normal Dish', {resultLanguage}).sortRank, 0);
+        const special = client.foods('Special Dish', {resultLanguage});
+        assert.equal(special.sortRank, 0);
+        assert.equal(special.baseDishId, 1004);
+        assert.equal(special.id, 10000021);
+        assert(!Object.hasOwn(client.foods('Legacy Dish', {resultLanguage}), 'sortRank'));
+    }
 });
 
 test('duplicate names and aliases retain legacy code-unit ordering despite locale-sorted manifests', t => {
@@ -161,6 +226,7 @@ test('public exact interaction and giving APIs replace private filesystem access
     };
     const client = db.createClient(publish(upstream, files, { key: digest('interactions') }), { cacheRoot: path.join(root, 'indexes') });
     assert.deepEqual(client.getRecord('interactions', 'Quest\\a.json'), { _type: 'DIALOG', dialog: 42 });
+    assert.throws(() => client.interactions('42', { matchIds: true }), /missing or invalid dialogIds; re-extract/);
     assert.deepEqual(client.interactionGiving(11), { items: [{ id: 12, count: 2 }], remove: false });
     assert.equal(client.getRecord('interactions', 'Quest/missing'), undefined);
     assert.throws(() => client.getRecord('interactions', '../outside'), /Invalid cache key/);

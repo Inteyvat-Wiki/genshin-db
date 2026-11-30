@@ -114,9 +114,9 @@ seed('English', 'characters', 'Childe', 'tartaglia');
 seed('English', 'talents', 'Childe', 'tartaglia');
 seed('English', 'constellations', 'Childe', 'tartaglia');
 
-seed('English', 'characters', 'Baal', 'raidenshogun');
-seed('English', 'talents', 'Baal', 'raidenshogun');
-seed('English', 'constellations', 'Baal', 'raidenshogun');
+seed('English', 'characters', 'Baal', 'raiden_shogun');
+seed('English', 'talents', 'Baal', 'raiden_shogun');
+seed('English', 'constellations', 'Baal', 'raiden_shogun');
 
 seed('English', 'talents', 'Anemo Traveler', 'traveleranemo');
 seed('English', 'talents', 'Electro Traveler', 'travelerelectro');

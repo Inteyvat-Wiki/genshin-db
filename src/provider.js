@@ -3,7 +3,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const design = require('./design.json');
-const { normalizeSearchText } = require('./helper');
+const { normalizeSearchText, interactionDialogIds } = require('./helper');
 const { localeMap } = require('./language');
 const { AsyncLocalStorage } = require('node:async_hooks');
 
@@ -11,6 +11,47 @@ let active;
 const contexts = new AsyncLocalStorage();
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const RULES = digest(fs.readFileSync(__filename) + JSON.stringify(design) + fs.readFileSync(require.resolve('./helper')) + JSON.stringify(localeMap));
+const INDEX_SCHEMA = 2;
+const runtimeDigests = new Map();
+function runtimeDigest(language) {
+    if (!runtimeDigests.has(language)) {
+        // ICU builds/default-locale fallbacks can differ even with identical version strings.
+        // Use the same formatter as birthday categories, including its actual month output.
+        const months = Array.from({ length: 12 }, (_, month) => new Date(Date.UTC(2000, month, 1))
+            .toLocaleString(localeMap[language], { timeZone: 'UTC', month: 'long' }));
+        runtimeDigests.set(language, digest(JSON.stringify({
+            node: process.versions.node, icu: process.versions.icu ?? null,
+            unicode: process.versions.unicode ?? null, cldr: process.versions.cldr ?? null, months,
+        })));
+    }
+    return runtimeDigests.get(language);
+}
+function indexIdentity(snapshot, language, folder) {
+    let sourceType = 'snapshot', sourceDigest = snapshot.snapshotId;
+    const folderDigest = snapshot.folderDigest;
+    if (folderDigest !== undefined) {
+        if (typeof folderDigest !== 'function') throw new Error('Invalid snapshot folderDigest capability');
+        sourceType = 'content';
+        sourceDigest = folderDigest.call(snapshot, language, folder);
+        if (typeof sourceDigest !== 'string' || sourceDigest.length !== 64 || !/^[a-f0-9]{64}$/.test(sourceDigest))
+            throw new Error('Invalid snapshot folderDigest: expected 64 lowercase hex characters');
+    }
+    return { sourceType, sourceDigest, language, folder, rules: RULES, runtime: runtimeDigest(language) };
+}
+function validIndex(index) {
+    const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const tables = ['namemap', 'ids', 'names', 'aliases', 'categories', 'properties', 'nameMatches', 'idMatches'];
+    return object(index) && Object.keys(index).length === tables.length && tables.every(key => object(index[key]))
+        && ['categories', 'properties', 'nameMatches', 'idMatches'].every(key => Object.values(index[key]).every(Array.isArray));
+}
+function readIndex(file, identity, fingerprint) {
+    try {
+        const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (saved.schema === INDEX_SCHEMA && saved.fingerprint === fingerprint
+            && JSON.stringify(saved.identity) === JSON.stringify(identity) && validIndex(saved.index)
+            && digest(JSON.stringify(saved.index)) === saved.digest) return saved.index;
+    } catch { /* Rebuild a damaged/missing index; never suppress source record errors. */ }
+}
 function defaultCache() {
     const base = process.platform === 'win32' ? (process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData/Local'))
         : process.platform === 'darwin' ? path.join(os.homedir(), 'Library/Caches') : (process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'));
@@ -38,22 +79,13 @@ function categoryValues(data, prop, language) {
     if (prop === 'altrecipes') values = values.flat();
     if (!Array.isArray(values)) values = [values];
     return values.filter(value => value !== undefined && value !== null).map(value => {
-        if (['ingredients', 'recipe', 'altrecipes'].includes(prop)) return value.name;
+        if (['costs', 'ingredients', 'recipe', 'altrecipes'].includes(prop)) return value.name;
         if (prop === 'birthday' && data.birthdaymmdd) {
             const [month, day] = data.birthdaymmdd.split('/');
             return new Date(Date.UTC(2000, month - 1, day)).toLocaleString(localeMap[language], { timeZone: 'UTC', month: 'long' });
         }
         return value;
     }).filter(value => value !== undefined);
-}
-function interactionIds(data, result = []) {
-    if (!data || typeof data !== 'object') return result;
-    if (data._type === 'DIALOG') {
-        const values = Object.entries(data).filter(([key, value]) => !key.startsWith('_') && !key.startsWith('$') && Number.isInteger(value) && value > 0).map(([, value]) => value);
-        if (values.length === 1) result.push(values[0]);
-    }
-    for (const child of Object.values(data)) interactionIds(child, result);
-    return result;
 }
 function buildIndex(snapshot, language, folder) {
     const index = { namemap: {}, ids: {}, names: {}, aliases: {}, categories: {}, properties: {}, nameMatches: {}, idMatches: {} };
@@ -68,7 +100,7 @@ function buildIndex(snapshot, language, folder) {
         const data = snapshot.getRecord(language, folder, filename);
         const name = folder === 'interactions' ? filename : (data.name || '');
         put(index.namemap, filename, name);
-        const ids = folder === 'interactions' ? interactionIds(data) : data.id === undefined ? [] : [data.id];
+        const ids = folder === 'interactions' ? interactionDialogIds(data, filename) : data.id === undefined ? [] : [data.id];
         for (const id of ids) {
             addMatch(index.idMatches, String(id), filename);
             if (!Object.hasOwn(index.ids, id)) put(index.ids, id, filename);
@@ -102,23 +134,38 @@ function getIndex(language, folder) {
     const state = contexts.getStore() || active;
     if (!state) return undefined;
     if (!/^[A-Za-z]+$/.test(language) || !/^[a-z]+$/.test(folder)) throw new Error('Invalid index language or folder');
-    const key = `${folder === 'interactions' ? 'Shared' : language}/${folder}`;
+    if (folder === 'interactions') language = 'Shared';
+    const key = `${language}/${folder}`;
     if (state.indexes.has(key)) return state.indexes.get(key);
-    const file = path.join(state.root, 'indexes', state.snapshot.snapshotId, RULES, `${key}.json`);
-    let index;
-    if (fs.existsSync(file)) {
-        try {
-            const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-            if (saved.snapshotId === state.snapshot.snapshotId && saved.rules === RULES && saved.schema === 1 && digest(JSON.stringify(saved.index)) === saved.digest) index = saved.index;
-        } catch { /* A reproducible index can be rebuilt; record corruption is never suppressed. */ }
-    }
+    // Capability failures are source errors, not damaged disk indexes; never suppress them.
+    const identity = indexIdentity(state.snapshot, language, folder);
+    const fingerprint = digest(JSON.stringify({ schema: INDEX_SCHEMA, identity }));
+    const file = path.join(state.root, 'indexes', 'v2', fingerprint, `${key}.json`);
+    let index = readIndex(file, identity, fingerprint);
     if (!index) {
         index = buildIndex(state.snapshot, language, folder);
         fs.mkdirSync(path.dirname(file), { recursive: true });
         const temporary = `${file}.${crypto.randomUUID()}.tmp`;
-        fs.writeFileSync(temporary, JSON.stringify({ schema: 1, snapshotId: state.snapshot.snapshotId, rules: RULES, digest: digest(JSON.stringify(index)), index }), { flag: 'wx' });
-        try { fs.renameSync(temporary, file); }
-        finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
+        let collision = false;
+        try {
+            try {
+                fs.writeFileSync(temporary, JSON.stringify({ schema: INDEX_SCHEMA, identity, fingerprint,
+                    digest: digest(JSON.stringify(index)), index }), { flag: 'wx' });
+            } catch (error) {
+                collision = error.code === 'EEXIST'; // Never remove another writer's temporary file.
+                throw error;
+            }
+            try { fs.renameSync(temporary, file); }
+            catch (error) {
+                // On Windows another writer/reader may deny replacement. Accept
+                // only an already-published, fully verified identical winner;
+                // never delete the destination or write directly over it.
+                const winner = ['EPERM', 'EACCES', 'EBUSY', 'EEXIST'].includes(error.code)
+                    ? readIndex(file, identity, fingerprint) : undefined;
+                if (!winner || digest(JSON.stringify(winner)) !== digest(JSON.stringify(index))) throw error;
+            }
+        }
+        finally { if (!collision && fs.existsSync(temporary)) fs.unlinkSync(temporary); }
     }
     state.indexes.set(key, index);
     return index;

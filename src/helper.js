@@ -1,5 +1,14 @@
 const helper = {};
 
+// Indexes consume extraction output only. An absent field denotes a legacy
+// raw record, not an interaction known to have no dialog IDs.
+helper.interactionDialogIds = function(data, filename) {
+	const ids = data?.dialogIds;
+	if (!Array.isArray(ids) || !ids.every(id => Number.isSafeInteger(id) && id > 0))
+		throw new Error(`interactions/${filename}: missing or invalid dialogIds; re-extract interactions with updated GenshinData-scripts before rebuilding the index`);
+	return ids;
+};
+
 /**
  * Normalizes text used as a search key without changing the text returned to callers.
  */
