@@ -2,7 +2,7 @@ declare module "@inteyvat-wiki/genshin-db" {
     export type MapRecordKind = 'scene' | 'world_area' | 'map_area' | 'layer_group' | 'floor' | 'layer'
         | 'label' | 'point' | 'point_collection' | 'level_tag' | 'scene_tag' | 'limit_region' | 'open_state' | 'quest_event'
         | 'map_tag' | 'map_icon' | 'map_settings' | 'resource'
-        | 'viewpoint' | 'npc_instance' | 'layer_region' | 'ability_map' | 'boundary_geometry' | 'map_trigger' | 'map_place';
+        | 'viewpoint' | 'npc_instance' | 'layer_region' | 'ability_map' | 'boundary_geometry' | 'map_trigger' | 'map_place' | 'cross_scene_entry';
 
     /** Parsed source record, not a Wiki display document or a visibility predicate. */
     export interface MapRecord {
