@@ -40,6 +40,7 @@ declare module "@inteyvat-wiki/genshin-db" {
 		namecards      = "namecards",
 		geographies    = "geographies",
 		maps           = "maps",
+		regionintros   = "regionintros",
 		chapters       = "chapters",
 		books          = "books",
 		documents      = "documents",

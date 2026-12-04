@@ -114,6 +114,8 @@ Query functions are the primary way to retrieve data.
 You can use the general folder search function `genshindb.searchFolder(folder, query[, opts])`
 Or the more specific query functions `genshindb.[folder](query[, opts])`
 
+The `regionintros` folder contains client region-introduction articles, separate from `maps` and viewpoints. Query with `genshindb.regionintros(query, options)`, or read an exact bilingual filename key with `genshindb.getRecord('regionintros', 'enkanomiya', { language: 'ChineseSimplified' })`. The `releaseVersion` is the original activity release, independent of the snapshot's observed record versions.
+
 genshindb.achievementgroups(query[, opts]);
 genshindb.achievements(query[, opts]);
 genshindb.adventureranks(query[, opts]);

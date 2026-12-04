@@ -581,6 +581,11 @@ genshin.maps = function (query, opts) {
     return retrieveData(query, Folder.maps, opts);
 }
 
+/** Versioned in-game introductions to newly accessible regions. */
+genshin.regionintros = function (query, opts) {
+    return retrieveData(query, Folder.regionintros, opts);
+}
+
 /**
  * Get data about adventure ranks
  * @param {string} query - adventure level

@@ -17,6 +17,7 @@
 /// <reference path="./folders/hyperlinks.d.ts" />
 /// <reference path="./folders/maplayers.d.ts" />
 /// <reference path="./folders/maps.d.ts" />
+/// <reference path="./folders/regionintros.d.ts" />
 /// <reference path="./folders/materials.d.ts" />
 /// <reference path="./folders/questitems.d.ts" />
 /// <reference path="./folders/namecards.d.ts" />
@@ -59,6 +60,7 @@ declare module "@inteyvat-wiki/genshin-db" {
 	export function openSnapshot(options?: { cacheRoot?: string; snapshotId?: string; indexCacheRoot?: string }): import('@inteyvat-wiki/genshin-data-scripts').Snapshot;
 	export type SnapshotClient = Omit<typeof import('@inteyvat-wiki/genshin-db'), 'useProvider' | 'prepare' | 'openSnapshot' | 'createClient' | 'buildIndexes' | 'addData' | 'resources'> & { readonly snapshotId: string };
 	export function createClient(snapshot: import('@inteyvat-wiki/genshin-data-scripts').Snapshot, options?: { cacheRoot?: string }): SnapshotClient;
+	export function getRecord(folder: 'regionintros', key: string, options?: { language?: string }): (RegionIntro & RecordVersions) | undefined;
 	export function getRecord<T = unknown>(folder: string, key: string, options?: { language?: string }): T | undefined;
 	export function interactionGiving(id: number): { items: Array<{ id: number; count: number }>; choices?: Array<{ id: number }>; count?: number; remove: boolean } | undefined;
 	export function buildIndexes(snapshot: import('@inteyvat-wiki/genshin-data-scripts').Snapshot, options?: { cacheRoot?: string; folders?: string[]; languages?: string[] }): { snapshotId: string; indexes: Array<{ language: string; folder: string; count: number }> };
@@ -163,6 +165,7 @@ declare module "@inteyvat-wiki/genshin-db" {
 	export const dungeons: QueryFunction<Dungeon>;
 	export const maplayers: QueryFunction<MapLayer>;
 	export const maps: QueryFunction<MapRecord>;
+	export const regionintros: QueryFunction<RegionIntro>;
 	export const elements: QueryFunction<Element>; 
 	export const enemies: QueryFunction<Enemy>;
 	export const foods: QueryFunction<Food>;

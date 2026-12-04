@@ -46,6 +46,7 @@ const FoldersEnum = {
 	dungeons	   : 'dungeons',
 	maplayers	   : 'maplayers',
 	maps           : 'maps',
+	regionintros   : 'regionintros',
 	adventureranks : 'adventureranks',
 
 	emojis         : 'emojis',
