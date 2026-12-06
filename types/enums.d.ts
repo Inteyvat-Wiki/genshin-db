@@ -28,6 +28,8 @@ declare module "@inteyvat-wiki/genshin-db" {
 		questitems     = "questitems",
 		foods          = "foods",
 		crafts         = "crafts",
+		weaponmaterialtypes = "weaponmaterialtypes",
+		talentmaterialtypes = "talentmaterialtypes",
 
 		artifacts      = "artifacts",
 		domains        = "domains",

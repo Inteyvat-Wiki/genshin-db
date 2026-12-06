@@ -3,16 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('scoped db entry and resource subpath forward the stable upstream API', () => {
+test('the query package does not expose a resource extraction backend', () => {
     const db = require('@inteyvat-wiki/genshin-db');
-    const resources = require('@inteyvat-wiki/genshin-data-scripts/resources');
-    assert.equal(db.resources, resources);
-    assert.equal(require('@inteyvat-wiki/genshin-db/resources'), resources);
-    assert(resources.supportedKinds.includes('worldAreas'));
-    assert(resources.supportedKinds.includes('levelTags'));
-    assert.throws(() => db.resources.prepare('guess-all-blocks', {}), /Unsupported resource kind/);
-    assert.equal(typeof resources.mapAtlas.prepareAtlas, 'function');
-    assert.equal(typeof resources.profileFrames.prepare, 'function');
+    assert.equal('resources' in db, false);
+    assert.throws(() => require('@inteyvat-wiki/genshin-db/resources'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 });
 
 test('package manifests have exact scoped dependencies and keep publishing disabled', () => {
@@ -27,6 +21,6 @@ test('package manifests have exact scoped dependencies and keep publishing disab
         assert(Object.values(pkg.dependencies).every(version => !version.startsWith('file:')));
     }
     assert.equal(db.dependencies[data.name], '0.1.0');
-    assert.equal(data.dependencies['@inteyvat-wiki/resource-tools'], '0.1.0');
+    assert(!Object.hasOwn(data.dependencies, '@inteyvat-wiki/resource-tools'));
     assert(!fs.existsSync(path.join(__dirname, '../src/resources/config.json')));
 });

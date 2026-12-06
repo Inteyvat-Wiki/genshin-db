@@ -20,6 +20,20 @@ function make(root, suffix = '') {
     return publish(root, files, { key: digest('plan' + suffix), folders: ['misc'] });
 }
 
+test('legacy material type methods select distinct folders when supplied by a snapshot', t => {
+    const root = fixture(t), upstream = path.join(root, 'upstream'), files = {};
+    for (const folder of ['weaponmaterialtypes', 'talentmaterialtypes']) {
+        const data = {name:'Shared name', domain:folder};
+        files[`English/${folder}/fixture.json`] = {hash:putJSON(upstream,data)};
+    }
+    const client = db.createClient(publish(upstream,files,{key:digest('legacy-material-types')}),{cacheRoot:path.join(root,'indexes')});
+    for (const folder of ['weaponmaterialtypes', 'talentmaterialtypes']) {
+        assert.equal(client.Folder[folder], folder);
+        assert.equal(client[folder]('Shared name').domain, folder);
+        assert.ok(Array.isArray(client.category('names', client.Folder[folder])));
+    }
+});
+
 test('cost categories index material names for characters, weapons and talents in both languages', t => {
     const root = fixture(t), upstream = path.join(root, 'upstream'), files = {};
     for (const language of ['English', 'ChineseSimplified']) {

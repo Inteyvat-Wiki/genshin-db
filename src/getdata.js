@@ -8,16 +8,16 @@ try {
     const req = eval('require');
     fs = req('fs');
     path = req('path');
-    useFileData = fs.existsSync(path.join(__dirname, 'data'));
-} catch (e) {
-    useFileData = false;
+} catch {
+    // Browser bundles have no Node filesystem; only module availability is optional.
 }
+if (fs && path) useFileData = !!fs.statSync(path.join(__dirname, 'data'), { throwIfNoEntry: false });
 
 let bundledAll;
 function loadBundledData() {
     if (bundledAll !== undefined) return bundledAll;
-    if (fs && !fs.existsSync(path.join(__dirname, 'min/data.min.json')))
-        throw new Error('No prepared data provider. Call db.prepare({ sourceRoot, folders, ... }), db.openSnapshot({ cacheRoot, ... }), or db.createClient(snapshot) before querying. The npm package does not contain game data.');
+    // No bundled dataset is normal for the snapshot-only npm distribution.
+    if (fs && !fs.statSync(path.join(__dirname, 'min/data.min.json'), { throwIfNoEntry: false })) return {};
     let all = require('./min/data.min.json');
     if (all instanceof ArrayBuffer) {
         all = JSON.parse(pako.ungzip(all, { to: 'string' }));
@@ -45,8 +45,10 @@ function readJsonFile(filepath) {
     if (!useFileData) return undefined;
     try {
         return JSON.parse(fs.readFileSync(filepath, 'utf8'));
-    } catch (e) {
-        return undefined;
+    } catch (cause) {
+        if (cause.code === 'ENOENT') return undefined;
+        if (cause instanceof SyntaxError) throw new SyntaxError(`Invalid legacy JSON: ${filepath}`, { cause });
+        throw cause;
     }
 }
 
@@ -110,38 +112,35 @@ const calcStatsMap = {
 
 function getData(lang, folder, filename, v4Prop, v4PropOnly) {
     let tmp;
-    try {
-        if (provider.getSnapshot()) {
-            tmp = provider.getSnapshot().getRecord(lang, folder, filename);
-            if (tmp === undefined) return undefined;
-        } else if (folder === 'interactions') {
-            const filepath = getInteractionDataPath(filename);
-            // InterAction files can be several megabytes each. Keeping every raw file in the
-            // general data cache makes bulk consumers retain gigabytes of one-shot data.
-            tmp = useFileData && filepath ? readJsonFile(filepath) : dataExists(alldata, undefined, folder, filename) || loadBundledData().data?.interactions?.[filename];
-        } else if (useFileData) {
-            tmp = dataExists(alldata, lang, folder, filename) || readCachedJson(fileCache.data, getDataPath(lang, folder, filename));
-        } else {
-            tmp = dataExists(alldata, lang, folder, filename) || loadBundledData().data?.[lang]?.[folder]?.[filename];
-        }
-		if (folder === 'interactions') return tmp;
-        if(tmp.images === undefined && design.hasImage.includes(folder)) {
-            tmp.images = getImage(folder, filename);
-        }
-        if(tmp.url === undefined && design.hasUrl.includes(folder)) {
-            tmp.url = getURL(folder, filename);
-        }
-        if(tmp.stats === undefined && design.hasStat.includes(folder) && calcStatsMap[folder]) {
-            tmp.stats = calcStatsMap[folder](filename);
-        }
-        if(folder === 'talents' && tmp.combat1.parameters === undefined) {
-            setAttributesTalent(tmp, filename);
-        }
-        const dates = provider.getSnapshot()?.getRecordVersions?.(folder, filename);
-        delete tmp.version;
-        tmp.introducedVersion = dates?.introducedVersion ?? null;
-        tmp.updatedVersion = dates?.updatedVersion ?? null;
-    } catch(e) { if (provider.getSnapshot()) throw e; return undefined; }
+    if (provider.getSnapshot()) {
+        tmp = provider.getSnapshot().getRecord(lang, folder, filename);
+    } else if (folder === 'interactions') {
+        const filepath = useFileData && getInteractionDataPath(filename);
+        // InterAction files can be several megabytes each. Keeping every raw file in the
+        // general data cache makes bulk consumers retain gigabytes of one-shot data.
+        tmp = useFileData && filepath ? readJsonFile(filepath) : dataExists(alldata, undefined, folder, filename) || loadBundledData().data?.interactions?.[filename];
+    } else if (useFileData) {
+        tmp = dataExists(alldata, lang, folder, filename) || readCachedJson(fileCache.data, getDataPath(lang, folder, filename));
+    } else {
+        tmp = dataExists(alldata, lang, folder, filename) || loadBundledData().data?.[lang]?.[folder]?.[filename];
+    }
+    if (tmp === undefined || folder === 'interactions') return tmp;
+    if(tmp.images === undefined && design.hasImage.includes(folder)) {
+        tmp.images = getImage(folder, filename);
+    }
+    if(tmp.url === undefined && design.hasUrl.includes(folder)) {
+        tmp.url = getURL(folder, filename);
+    }
+    if(tmp.stats === undefined && design.hasStat.includes(folder) && calcStatsMap[folder]) {
+        tmp.stats = calcStatsMap[folder](filename);
+    }
+    if(folder === 'talents' && tmp.combat1.parameters === undefined) {
+        setAttributesTalent(tmp, filename);
+    }
+    const dates = provider.getSnapshot()?.getRecordVersions?.(folder, filename);
+    delete tmp.version;
+    tmp.introducedVersion = dates?.introducedVersion ?? null;
+    tmp.updatedVersion = dates?.updatedVersion ?? null;
 
     if (v4PropOnly) {
         const { introducedVersion, updatedVersion } = tmp;
@@ -154,65 +153,55 @@ function getData(lang, folder, filename, v4Prop, v4PropOnly) {
 
 function getIndex(lang, folder) {
     if (provider.getSnapshot()) return provider.getIndex(lang, folder);
-    try {
-        if (folder === 'interactions') {
-            if (useFileData) return readCachedJson(fileCache.index, getInteractionIndexPath());
-            return allindex.interactions || loadBundledData().index?.interactions;
-        }
-        if (useFileData) {
-            return dataExists(allindex, lang, folder) || readCachedJson(fileCache.index, getIndexPath(lang, folder));
-        }
-        return allindex[lang]?.[folder] || loadBundledData().index?.[lang]?.[folder];
-    } catch(e) { return undefined; }
+    if (folder === 'interactions') {
+        if (useFileData) return readCachedJson(fileCache.index, getInteractionIndexPath());
+        return allindex.interactions || loadBundledData().index?.interactions;
+    }
+    if (useFileData) {
+        return dataExists(allindex, lang, folder) || readCachedJson(fileCache.index, getIndexPath(lang, folder));
+    }
+    return allindex[lang]?.[folder] || loadBundledData().index?.[lang]?.[folder];
 }
 
 function getImage(folder, filename) {
     if (provider.getSnapshot()) return provider.getSnapshot().getAuxiliary('image', folder, filename);
-    try {
-        if (useFileData) {
-            const cached = dataExists(allimage, undefined, folder, filename);
-            if (cached !== undefined) return cached;
-            const image = readCachedJson(fileCache.image, getImagePath(folder));
-            return image ? image[filename] : undefined;
-        }
-        return allimage[folder]?.[filename] || loadBundledData().image?.[folder]?.[filename];
-    } catch(e) { return undefined; }
+    if (useFileData) {
+        const cached = dataExists(allimage, undefined, folder, filename);
+        if (cached !== undefined) return cached;
+        const image = readCachedJson(fileCache.image, getImagePath(folder));
+        return image ? image[filename] : undefined;
+    }
+    return allimage[folder]?.[filename] || loadBundledData().image?.[folder]?.[filename];
 }
 
 function getURL(folder, filename) {
     if (provider.getSnapshot()) return provider.getSnapshot().getAuxiliary('url', folder, filename);
-    try {
-        if (useFileData) {
-            const cached = dataExists(allurl, undefined, folder, filename);
-            if (cached !== undefined) return cached;
-            const url = readCachedJson(fileCache.url, getUrlPath(folder));
-            return url ? url[filename] : undefined;
-        }
-        return allurl[folder]?.[filename] || loadBundledData().url?.[folder]?.[filename];
-    } catch(e) { return undefined; }
+    if (useFileData) {
+        const cached = dataExists(allurl, undefined, folder, filename);
+        if (cached !== undefined) return cached;
+        const url = readCachedJson(fileCache.url, getUrlPath(folder));
+        return url ? url[filename] : undefined;
+    }
+    return allurl[folder]?.[filename] || loadBundledData().url?.[folder]?.[filename];
 }
 
 function getStats(folder, filename) {
     if (provider.getSnapshot()) return provider.getSnapshot().getAuxiliary('stats', folder, filename);
-    try {
-        if (useFileData) {
-            const cached = dataExists(allstats, undefined, folder, filename);
-            if (cached !== undefined) return cached;
-            const stats = readCachedJson(fileCache.stats, getStatsPath(folder));
-            return stats ? stats[filename] : undefined;
-        }
-        return allstats[folder]?.[filename] || loadBundledData().stats?.[folder]?.[filename];
-    } catch(e) { return undefined; }
+    if (useFileData) {
+        const cached = dataExists(allstats, undefined, folder, filename);
+        if (cached !== undefined) return cached;
+        const stats = readCachedJson(fileCache.stats, getStatsPath(folder));
+        return stats ? stats[filename] : undefined;
+    }
+    return allstats[folder]?.[filename] || loadBundledData().stats?.[folder]?.[filename];
 }
 
 function getCurve(folder) {
     if (provider.getSnapshot()) return provider.getSnapshot().getAuxiliary('curve', folder);
-    try {
-        if (useFileData) {
-            return allcurve[folder] || readCachedJson(fileCache.curve, getCurvePath(folder));
-        }
-        return allcurve[folder] || loadBundledData().curve?.[folder];
-    } catch(e) { return undefined; }
+    if (useFileData) {
+        return allcurve[folder] || readCachedJson(fileCache.curve, getCurvePath(folder));
+    }
+    return allcurve[folder] || loadBundledData().curve?.[folder];
 }
 
 function calcStatsCharacter(filename) {
@@ -337,14 +326,8 @@ function isObject(obj) {
 }
 
 function dataExists(data, language, folder, filename) {
-    try {
-        if(language)
-            return data[language][folder][filename]
-        else
-            return data[folder][filename];
-    } catch {
-        return undefined;
-    }
+    const table = language ? data[language]?.[folder] : data[folder];
+    return filename === undefined ? table : table?.[filename];
 }
 
 // Initializes the nested property with an empty object {} if it doesn't exist. Returns reference to that empty object.
@@ -431,7 +414,7 @@ function addData(newdata, override = true) {
             if(!isObject(newdata.image[folder])) continue;
             for(const filename in newdata.image[folder]) {
                 if(!isObject(newdata.image[folder][filename])) continue;
-                if(!override && dataExists(allimage, folder, filename)) continue;
+                if(!override && dataExists(allimage, undefined, folder, filename)) continue;
                 assignOverride(allimage, [folder], filename, newdata.image[folder][filename]);
                 if(!design.hasImage.includes(folder)) design.hasImage.push(folder);
             }
@@ -443,7 +426,7 @@ function addData(newdata, override = true) {
             if(!isObject(newdata.stats[folder])) continue;
             for(const filename in newdata.stats[folder]) {
                 if(!isObject(newdata.stats[folder][filename])) continue;
-                if(!override && dataExists(allimage, folder, filename)) continue;
+                if(!override && dataExists(allstats, undefined, folder, filename)) continue;
                 assignOverride(allstats, [folder], filename, newdata.stats[folder][filename]);
                 if(!design.hasStat.includes(folder)) design.hasStat.push(folder);
             }
@@ -455,7 +438,7 @@ function addData(newdata, override = true) {
             if(!isObject(newdata.curve[folder])) continue;
             for(const filename in newdata.curve[folder]) {
                 if(!isObject(newdata.curve[folder][filename])) continue;
-                if(!override && dataExists(allimage, folder, filename)) continue;
+                if(!override && dataExists(allcurve, undefined, folder, filename)) continue;
                 assignOverride(allcurve, [folder], filename, newdata.curve[folder][filename]);
                 if(!design.hasCurve.includes(folder)) design.hasCurve.push(folder);
             }
@@ -467,7 +450,7 @@ function addData(newdata, override = true) {
             if(!isObject(newdata.url[folder])) continue;
             for(const filename in newdata.url[folder]) {
                 if(!isObject(newdata.url[folder][filename])) continue;
-                if(!override && dataExists(allimage, folder, filename)) continue;
+                if(!override && dataExists(allurl, undefined, folder, filename)) continue;
                 assignOverride(allurl, [folder], filename, newdata.url[folder][filename]);
                 if(!design.hasUrl.includes(folder)) design.hasUrl.push(folder);
             }

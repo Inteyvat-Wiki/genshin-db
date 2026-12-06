@@ -18,7 +18,7 @@ declare module "@inteyvat-wiki/genshin-db" {
 		dropDomainName?: string;
 		daysOfWeek?: string[]; // for domain
 
-		source: string[];
+		sources: string[];
 
 		images: {
 			filename_icon: string;

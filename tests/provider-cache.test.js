@@ -287,6 +287,20 @@ test('every identity field, fingerprint, schema and index digest/shape is checke
     assert.equal(fs.readFileSync(file, 'utf8'), '{', 'Never replace a failed rebuild with an empty index');
 });
 
+test('an unreadable disk index does not trigger a rebuild or overwrite', t => {
+    const root = fixture(t), reads = [], snapshot = makeSnapshot('one', simple, { reads });
+    getIndex(snapshot, root);
+    const [file] = files(root), read = fs.readFileSync;
+    const error = Object.assign(new Error('index read denied'), { code: 'EACCES' });
+    reads.length = 0;
+    t.mock.method(fs, 'readFileSync', (target, ...args) => {
+        if (target === file) throw error;
+        return read(target, ...args);
+    });
+    assert.throws(() => getIndex(snapshot, root), cause => cause === error);
+    assert.deepEqual(reads, []);
+});
+
 test('empty indexes reuse safely and language/folder identity prevents otherwise identical digest collisions', t => {
     const root = fixture(t), snapshot = makeSnapshot('one', {});
     const empty = getIndex(snapshot, root);

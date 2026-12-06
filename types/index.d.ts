@@ -54,11 +54,10 @@
 /// <reference path="./enums.d.ts" />
 
 declare module "@inteyvat-wiki/genshin-db" {
-    export const resources: typeof import('@inteyvat-wiki/genshin-data-scripts/resources');
 	export function useProvider(snapshot?: import('@inteyvat-wiki/genshin-data-scripts').Snapshot, options?: { cacheRoot?: string }): void;
 	export function prepare(options: import('@inteyvat-wiki/genshin-data-scripts').PreparationOptions & { indexCacheRoot?: string }): Promise<import('@inteyvat-wiki/genshin-data-scripts').Snapshot>;
 	export function openSnapshot(options?: { cacheRoot?: string; snapshotId?: string; indexCacheRoot?: string }): import('@inteyvat-wiki/genshin-data-scripts').Snapshot;
-	export type SnapshotClient = Omit<typeof import('@inteyvat-wiki/genshin-db'), 'useProvider' | 'prepare' | 'openSnapshot' | 'createClient' | 'buildIndexes' | 'addData' | 'resources'> & { readonly snapshotId: string };
+	export type SnapshotClient = Omit<typeof import('@inteyvat-wiki/genshin-db'), 'useProvider' | 'prepare' | 'openSnapshot' | 'createClient' | 'buildIndexes' | 'addData'> & { readonly snapshotId: string };
 	export function createClient(snapshot: import('@inteyvat-wiki/genshin-data-scripts').Snapshot, options?: { cacheRoot?: string }): SnapshotClient;
 	export function getRecord(folder: 'regionintros', key: string, options?: { language?: string }): (RegionIntro & RecordVersions) | undefined;
 	export function getRecord<T = unknown>(folder: string, key: string, options?: { language?: string }): T | undefined;
@@ -210,13 +209,12 @@ declare module "@inteyvat-wiki/genshin-db" {
 
 
 
-	export interface categories {
-		(query: string, folder: Folder, opts: QueryOptions): undefined | string[];
-	}
+	export function categories(query: string, folder: Folder, opts?: QueryOptions): undefined | string[];
+	export const category: typeof categories;
 
 
 	export interface Items {
-		id: string;
+		id: number;
 		name: string;
 		count: number;
 	}

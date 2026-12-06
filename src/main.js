@@ -236,6 +236,7 @@ genshin.categories = genshin.category = function (query, folder, opts) {
     opts = Object.assign({}, baseoptions, sanitizeOptions(opts));
 
     const index = getIndex(opts.resultLanguage, folder);
+    if (!index?.properties) return undefined;
     const queryDict = Object.keys(index.properties);
 	if (helper.normalizeSearchText("" + query) === 'names') {
 		return queryDict;
@@ -761,6 +762,5 @@ genshin.createClient = function(snapshot, options = {}) {
     return Object.freeze(client);
 };
 genshin.buildIndexes = require('./provider').buildIndexes;
-Object.defineProperty(genshin, 'resources', { enumerable: true, get: () => require('./resources') });
 
 module.exports = genshin;

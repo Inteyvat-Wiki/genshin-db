@@ -49,7 +49,10 @@ declare module "@inteyvat-wiki/genshin-db" {
         furniture_type?: string;
         card_type?: { id: string; name: string };
         tags?: { id: string; name: string; order?: number; hidden?: boolean }[];
-        images: { name: string; kind?: string; replaces?: string }[];
+        /** Stage opponent's source association; null when no avatar picture is referenced. */
+        opponentPortrait?: { id: number; talkIcon?: { circle?: string; icon?: string }; avatarIcon?: string } | null;
+        /** Original resource names and exact decimal UInt64 keys; no prepared asset identities. */
+        images: { name: string; kind?: string }[];
         relations: { category: string; id: string; source_id?: number; name: string; role: string; count?: number }[];
         talks: Record<string, ArchiveSourceTalk>;
         entry_talks: number[];

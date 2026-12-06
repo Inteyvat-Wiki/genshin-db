@@ -26,6 +26,8 @@ const FoldersEnum = {
 	materials      : 'materials',
 	questitems     : 'questitems',
 	crafts         : 'crafts',
+	weaponmaterialtypes: 'weaponmaterialtypes',
+	talentmaterialtypes: 'talentmaterialtypes',
 
 	artifacts      : 'artifacts',
 	domains        : 'domains',

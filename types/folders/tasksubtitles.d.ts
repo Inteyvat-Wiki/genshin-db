@@ -1,51 +1,23 @@
 declare module "@inteyvat-wiki/genshin-db" {
-    export type TaskSubtitleCondition = { type: 'boolean'; id: string; title: string; subtitle: string; value: boolean } | 'and';
-    export interface TaskSubtitleDialog {
-        content: string;
-        role: 'npc' | 'text' | 'black_screen';
-        speaker?: string;
-        next_dialogs: { dialog: number }[];
-        duration?: number;
-    }
-    export interface TaskSubtitleNarration {
-        type: 'narration';
-        /** Original subquest ID, not a consumer's local step index. */
-        step: number;
-        event: 'start' | 'finish' | 'failed';
+    /** Row projection; different tables can contain different text for the same dialog ID. */
+    export interface TaskSubtitleDialogRow {
         source: string;
-        conditions: TaskSubtitleCondition[];
-        delay?: number;
-        after?: string;
-        dialogs: Record<string, TaskSubtitleDialog>;
+        listIndex?: number;
+        contentHashes: number[];
+        speakerTitleHash?: number;
+        role?: {type: string; id?: string | number};
     }
-    export interface TaskSubtitleBubbleBase {
-        type: 'speech_bubble';
-        step: number;
-        event: 'start' | 'finish' | 'failed';
-        source: string;
-        api: string;
-        scope: 'quest' | 'npc';
-        conditions: TaskSubtitleCondition[];
-        delay?: number;
-        delay_unknown?: true;
-        after?: string;
-        after_source?: string;
-        callbacks?: { source: string; method: string; argument: number; kind?: 'delay' | 'safe_call' | 'narration_finish' }[];
-    }
-    export type TaskSubtitleBubble = TaskSubtitleBubbleBase & ({
-        action: 'create' | 'trigger';
-        npc_id: number;
-        dialog_id: number;
-        dialog: TaskSubtitleDialog;
-        dialog_speaker?: { id?: string; type: string };
-        text_sources: string[];
-        parameters?: (number | boolean | string | null | { reference: string } | { unknown: true })[];
-    } | { action: 'clear_task'; scope: 'quest'; npc_id?: never; dialog_id?: never; dialog?: never; parameters?: never }
-      | { action: 'clear_npc'; npc_id: number; dialog_id?: never; dialog?: never; parameters?: never });
+    /** Pure table inputs, by shard ID (1 + floor(source ID or text hash / 1000) % 64).
+     * IDs inside the dictionaries are source IDs; textMap contains unchanged localized strings.
+     * No Lua-derived fields, presentation step numbers, or joined subtitles. */
     export interface TaskSubtitleRecord {
         id: number;
         name: string;
-        narrations: Record<string, TaskSubtitleNarration>;
-        bubbles: Record<string, TaskSubtitleBubble>;
+        kind: 'subtitle_tables';
+        dialogs: Record<string, TaskSubtitleDialogRow[]>;
+        groups: Record<string, {source: string; type?: string; dialogIds: number[]}[]>;
+        reminders: Record<string, {contentHash?: number; speakerHash?: number; showTime?: number; nextReminderId?: number}>;
+        npcNameHashes: Record<string, number>;
+        textMap: Record<string, string>;
     }
 }

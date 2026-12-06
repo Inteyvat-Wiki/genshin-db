@@ -40,11 +40,6 @@ function isValidFilename(filename, language, folder) {
 	return index !== undefined && index.namemap[filename] !== undefined;
 }
 
-function isEmpty(obj) {
-	for(let x in obj) { if(obj.hasOwnProperty(x)) return false; }
-	return true;
-}
-
 altnames.setLimit = function(limits) {
 	if(typeof limits.maxLength  === 'number')
 		baselimits.maxLength = limits.maxLength;
@@ -71,20 +66,17 @@ altnames.removeAltNames = function(language, folder, altname) {
 	if(!isValidLanguage(language) || !isValidFolder(folder)) return false;
 	if(typeof altname !== 'undefined' && typeof altname !== 'string') return false;
 
-	try {
-		if(altname !== undefined) {
-			if (Object.hasOwn(altnameindex[language][folder], altname)) {
-				altnameindex.count--;
-				delete altnameindex[language][folder][altname];
-			}
-		} else {
-			altnameindex.count -= Object.keys(altnameindex[language][folder]).length;
-			delete altnameindex[language][folder];
-		}
-
-		if(isEmpty(altnameindex[language][folder])) delete altnameindex[language][folder];
-		if(isEmpty(altnameindex[language])) delete altnameindex[language];
-	} catch(e) {}
+	const names = altnameindex[language]?.[folder];
+	if (!names) return true;
+	if (altname === undefined) {
+		altnameindex.count -= Object.keys(names).length;
+		delete altnameindex[language][folder];
+	} else if (Object.hasOwn(names, altname)) {
+		altnameindex.count--;
+		delete names[altname];
+		if (!Object.keys(names).length) delete altnameindex[language][folder];
+	}
+	if (!Object.keys(altnameindex[language]).length) delete altnameindex[language];
 	return true;
 }
 

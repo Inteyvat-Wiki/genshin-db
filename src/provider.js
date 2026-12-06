@@ -47,10 +47,13 @@ function validIndex(index) {
 function readIndex(file, identity, fingerprint) {
     try {
         const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-        if (saved.schema === INDEX_SCHEMA && saved.fingerprint === fingerprint
+        if (saved?.schema === INDEX_SCHEMA && saved.fingerprint === fingerprint
             && JSON.stringify(saved.identity) === JSON.stringify(identity) && validIndex(saved.index)
             && digest(JSON.stringify(saved.index)) === saved.digest) return saved.index;
-    } catch { /* Rebuild a damaged/missing index; never suppress source record errors. */ }
+    } catch (error) {
+        // Missing or malformed derived data can be rebuilt; inaccessible storage cannot.
+        if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
+    }
 }
 function defaultCache() {
     const base = process.platform === 'win32' ? (process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData/Local'))
