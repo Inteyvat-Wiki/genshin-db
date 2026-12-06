@@ -303,7 +303,7 @@ Example: This will create both the data.min.json and data.min.json.gzip at the f
   npm run combineData -- --outdir data/standard
 
 More examples:
-  npm run combineData -- --gzipfilepath D:/Workspace/tmp/data.gzip
+  npm run combineData -- --gzipfilepath ./data.gzip
 
 ```
 

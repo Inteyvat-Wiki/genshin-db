@@ -7,9 +7,9 @@
 ```js
 const db = require('@inteyvat-wiki/genshin-db');
 const snapshot = await db.prepare({
-    sourceRoot: 'D:/genshin data',
-    cacheRoot: 'D:/GenshinCache/data',
-    indexCacheRoot: 'D:/GenshinCache/indexes',
+    sourceRoot: '../game-data',
+    cacheRoot: './.cache/genshin-data',
+    indexCacheRoot: './.cache/genshin-indexes',
     folders: ['characters', 'misc'],
     languages: ['CHS', 'EN'],
 });
@@ -20,8 +20,8 @@ const item = db.misc('achievement-80001', { matchIds: true });
 已有准备结果时无需再次提取：
 
 ```js
-db.openSnapshot({ cacheRoot: 'D:/GenshinCache/data', snapshotId: '完整快照 ID', indexCacheRoot: 'D:/GenshinCache/indexes' });
-// 也可以从上游取得句柄后调用 db.useProvider(snapshot, { cacheRoot: 'D:/GenshinCache/indexes' })。
+db.openSnapshot({ cacheRoot: './.cache/genshin-data', snapshotId: '完整快照 ID', indexCacheRoot: './.cache/genshin-indexes' });
+// 也可以从上游取得句柄后调用 db.useProvider(snapshot, { cacheRoot: './.cache/genshin-indexes' })。
 ```
 
 `useProvider()` 不传参数会恢复旧的本地数据适配器。它是迁移兼容入口，不会把旧正文补入不完整的新快照。切换快照会清空当前进程的索引句柄，不复用其他快照的数据。模块导入不会读取巨大的合并 JSON 或执行上游提取。
@@ -42,9 +42,9 @@ db.openSnapshot({ cacheRoot: 'D:/GenshinCache/data', snapshotId: '完整快照 I
 
 包名为 `@inteyvat-wiki/genshin-db@0.1.0`，精确依赖 `@inteyvat-wiki/genshin-data-scripts@0.1.0`；不使用 `file:` 或相邻仓库路径。旧快照清理、真正异步的 I/O 查询以及彻底移除旧数据适配器仍待后续处理；隔离的同步查询实例及支持 folderDigest 的逐分类失效已提供。
 
-`sourceRoot` 必须显式传入，或由上游明确选择的环境变量/旧配置提供。默认导出、Lua、资源和索引位置均位于操作系统用户缓存目录；不会读取包内 `.cache`。历史拼接必须通过 `historyRefs` 显式指定，旧 `config.json` 只在设置 `GENSHIN_DATA_CONFIG` 后加载。
+`sourceRoot` 必须显式传入，或由上游明确选择的环境变量/旧配置提供。默认基础快照和索引位置均位于操作系统用户缓存目录；不会读取包内 `.cache`。历史拼接必须通过 `historyRefs` 显式指定，旧 `config.json` 只在设置 `GENSHIN_DATA_CONFIG` 后加载。
 
-`db.resources` 与 `require('@inteyvat-wiki/genshin-db/resources')` 转发同一稳定上游资源 API。可读 `supportedKinds`，调用 `prepare(kind, options)` 得到 `{ kind, cachePath, result }`，然后将 `cachePath` 作为 `db.prepare({ resourceCaches: ... })` 的输入。支持的原生模块、准确参数和输出见 `@inteyvat-wiki/genshin-data-scripts/resources/README.md`。调用者负责提供已核验计划；没有自动猜测 Lua/地图块、对象 ID 或地图规则。
+数据库只提供基础记录和索引，不依赖也不转发资源准备 API。需要图片、地图资源或 Lua 的 Wiki 导出由 wiki-data 独立组装。
 
 elements、rarity、weaponmaterialtypes、talentmaterialtypes 保留着社区查询接口，但当前本地导出里并没有这些目录。本轮没有按接口名称补造条目。新模式只提供所选提取器及必要关联分类，不隐式回退到旧完整数据。
 
@@ -52,10 +52,10 @@ elements、rarity、weaponmaterialtypes、talentmaterialtypes 保留着社区查
 
 ```js
 const data = require('@inteyvat-wiki/genshin-data-scripts');
-const first = data.openSnapshot({ cacheRoot: 'D:/GenshinCache/data', snapshotId: '第一份完整快照 ID' });
-const second = data.openSnapshot({ cacheRoot: 'D:/GenshinCache/data', snapshotId: '第二份完整快照 ID' });
-const a = db.createClient(first, { cacheRoot: 'D:/GenshinCache/indexes' });
-const b = db.createClient(second, { cacheRoot: 'D:/GenshinCache/indexes' });
+const first = data.openSnapshot({ cacheRoot: './.cache/genshin-data', snapshotId: '第一份完整快照 ID' });
+const second = data.openSnapshot({ cacheRoot: './.cache/genshin-data', snapshotId: '第二份完整快照 ID' });
+const a = db.createClient(first, { cacheRoot: './.cache/genshin-indexes' });
+const b = db.createClient(second, { cacheRoot: './.cache/genshin-indexes' });
 a.setOptions({ resultLanguage: 'ChineseSimplified' });
 const item = a.misc('achievement-80001', { matchIds: true });
 ```
@@ -71,7 +71,7 @@ const item = a.misc('achievement-80001', { matchIds: true });
 ## 从快照批量建立索引
 
 ```text
-npm run makeIndex -- --cache D:/GenshinCache/data --index-cache D:/GenshinCache/indexes --folders misc,tcg --languages English
+npm run makeIndex -- --cache ./.cache/genshin-data --index-cache ./.cache/genshin-indexes --folders misc,tcg --languages English
 ```
 
 可以用 `--snapshot ID` 指定旧快照。命令从上游 catalog() 取得实际目录，不扫描 genshin-db/src/data，不写旧目录中的索引；如果不传 --cache/--snapshot，则暂时沿用旧命令模式。多个分类可用空格或逗号分隔。
