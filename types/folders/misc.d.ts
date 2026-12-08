@@ -1,6 +1,6 @@
 declare module "@inteyvat-wiki/genshin-db" {
     export type MiscType = 'achievement' | 'achievement_group' | 'namecard' | 'profile_picture' | 'profile_frame'
-        | 'expedition' | 'gallant_path' | 'loading_tip' | 'tutorial' | 'graeae_message';
+        | 'expedition' | 'gallant_path' | 'loading_tip' | 'tutorial' | 'graeae_message' | 'lunar_arcana';
 
     /** Client-source text catalogue, not an ArchiveRecord or a history of server mail. */
     export interface MiscRecord {
